@@ -1,0 +1,192 @@
+#!/bin/bash
+# -*- coding: utf-8 -*-
+
+USER=$(whoami)
+
+echo "本脚本仅用于 Ubuntu 24.04 LTS CTF PWN 环境安装"
+echo "如果你使用的是其他发行版,请自行修改脚本"
+
+echo "接下来的脚本将会获取您的 root 权限..."
+#等待用户确认
+read -p "按回车继续,按 Ctrl+C 取消"
+
+sudo -v
+
+clear
+
+
+
+echo "备份源列表..."
+sudo mv /etc/apt/sources.list /etc/apt/sources.list.bak
+
+echo "Ubuntu 换源..."
+sudo bash -c "echo \"# 默认注释了源码镜像以提高 apt update 速度，如有需要可自行取消注释
+deb https://mirrors.tuna.tsinghua.edu.cn/ubuntu/ noble main restricted universe multiverse
+# deb-src https://mirrors.tuna.tsinghua.edu.cn/ubuntu/ noble main restricted universe multiverse
+deb https://mirrors.tuna.tsinghua.edu.cn/ubuntu/ noble-updates main restricted universe multiverse
+# deb-src https://mirrors.tuna.tsinghua.edu.cn/ubuntu/ noble-updates main restricted universe multiverse
+deb https://mirrors.tuna.tsinghua.edu.cn/ubuntu/ noble-backports main restricted universe multiverse
+
+# deb-src https://mirrors.tuna.tsinghua.edu.cn/ubuntu/ noble-backports main restricted universe multiverse
+
+# 以下安全更新软件源包含了官方源与镜像站配置，如有需要可自行修改注释切换
+deb http://security.ubuntu.com/ubuntu/ noble-security main restricted universe multiverse
+# deb-src http://security.ubuntu.com/ubuntu/ noble-security main restricted universe multiverse
+
+# 预发布软件源，不建议启用
+# deb https://mirrors.tuna.tsinghua.edu.cn/ubuntu/ noble-proposed main restricted universe multiverse
+# # deb-src https://mirrors.tuna.tsinghua.edu.cn/ubuntu/ noble-proposed main restricted universe multiverse
+\" > /etc/apt/sources.list"
+echo "换源成功"
+
+
+echo "更新 apt..."
+sudo apt update -qq -y > /dev/null
+echo "更新 apt 成功"
+
+echo "安装必要工具..."
+echo "-> apt install vim"
+sudo apt install vim -qq -y > /dev/null
+echo "-> apt install git"
+sudo apt install git -qq -y > /dev/null
+echo "-> apt install net-tools"
+sudo apt install net-tools -qq -y > /dev/null
+echo "-> apt install curl"
+sudo apt install curl -qq -y > /dev/null
+
+
+
+echo "-> apt install gcc"
+sudo apt install gcc -qq -y > /dev/null
+echo "-> apt install g++"
+sudo apt install g++ -qq -y > /dev/null
+echo "-> apt install python3"
+sudo apt install python3 -qq -y > /dev/null
+echo "-> apt install python3-pip"
+sudo apt install python3-pip -qq -y > /dev/null
+echo "-> apt install python3-dev"
+sudo apt install python3-dev -qq -y > /dev/null
+echo "-> apt install libssl-dev"
+sudo apt install libssl-dev -qq -y > /dev/null
+echo "-> apt install libffi-dev"
+sudo apt install libffi-dev -qq -y > /dev/null
+echo "-> apt install build-essential"
+sudo apt install build-essential -qq -y > /dev/null
+
+echo "-> apt install qemu-user"
+sudo apt install qemu-user -qq -y > /dev/null
+echo "-> apt install qemu-system"
+sudo apt install qemu-system -qq -y > /dev/null
+
+echo "-> apt install gdb"
+sudo apt install gdb -qq -y > /dev/null
+echo "-> apt install gdb-multiarch"
+sudo apt install gdb-multiarch -qq -y > /dev/null
+
+
+echo "python3 -m pip install --upgrade pip"
+sudo python3 -m pip install --upgrade pip -qq > /dev/null
+
+cd /home/${USER}
+mkdir pwnTools
+cd pwnTools
+
+echo "git 取消系统代理"
+git config --global --unset http.proxy 
+git config --global --unset https.proxy
+
+sleep 1
+clear
+
+echo "移除Python安装警告"
+sudo mv /usr/lib/python3.12/EXTERNALLY-MANAGED /usr/lib/python3.12/EXTERNALLY-MANAGED.bk
+
+echo "安装 pwntools"
+echo "-> git clone https://github.com/Gallopsled/pwntools.git"
+git clone https://github.com/Gallopsled/pwntools.git
+sudo python3 -m pip install --upgrade pwntools -qq > /dev/null
+
+sleep 2
+clear
+
+echo "下载 pwndbg"
+curl -qsL 'https://install.pwndbg.re' | sh -s -- -t pwndbg-gdb
+curl -qsL 'https://install.pwndbg.re' | sh -s -- -t pwndbg-lldb
+
+clear
+
+sudo pip install keystone-engine  -qq > /dev/null
+sudo pip install ropper -qq > /dev/null
+
+
+"source /home/${USER}/PWN/tools/pwndbg/gdbinit.py" >> /home/${USER}/.gdbinit
+
+echo "安装 ROPgadget"
+sudo pip install capstone -qq
+sudo -H python3 -m pip install ROPgadget -qq
+
+echo "安装 one_gadget"
+sudo gem install one_gadget > /dev/null
+
+echo "安装 LibcSearcher"
+cd /home/${USER}/pwnTools
+git clone https://github.com/lieanu/LibcSearcher.git
+cd LibcSearcher
+sudo python setup.py develop > /dev/null 2>&1
+echo "LibcSearcher 安装完成,但仍需你自行更新Libcdatabase"
+
+echo "安装 glibc-all-in-one"
+cd /home/${USER}/pwnTools
+git clone https://github.com/matrix1001/glibc-all-in-one.git
+cd glibc-all-in-one
+sudo ./update_list > /dev/null 2>&1
+
+
+echo "安装 Alpha3"
+cd /home/${USER}/pwnTools
+git clone https://github.com/SkyLined/alpha3.git
+#这里需要安装 python2   
+sudo apt install python2 -qq -y
+echo "Alpha3 需要python2使用,请不要用 python3 运行"
+
+echo "安装 seccomp-tools"
+sudo apt install gcc ruby-dev  -qq -y > /dev/null
+sudo gem install seccomp-tools > /dev/null
+
+echo "安装 patchelf"
+sudo apt install patchelf -qq -y > /dev/null
+
+echo "安装 ARM 交叉编译工具链"
+sudo apt-get install gcc-arm-linux-gnueabi -qq -y > /dev/null
+sudo apt-get install gcc-aarch64-linux-gnu -qq -y > /dev/null
+
+echo "安装 MIPS 交叉编译工具链"
+sudo apt-get install gcc-mips-linux-gnu -qq -y > /dev/null
+sudo apt-get install gcc-mipsel-linux-gnu -qq -y > /dev/null
+sudo apt-get install gcc-mips64-linux-gnuabi64 -qq -y > /dev/null
+sudo apt-get install gcc-mips64el-linux-gnuabi64 -qq -y > /dev/null
+
+
+
+echo "下载 glibc-all-in-one 的所有glibc版本 ? y/n"
+read -p "(默认 y) :" yn
+[ -z "$yn" ] && yn="y"
+if [[ $yn == [Yy] ]]; then
+    echo "开始下载 glibc ,请耐心等待..."
+    cd /home/${USER}/pwnTools/glibc-all-in-one
+    sudo python ./update_list > /dev/null 2>&1
+
+    filename="list"
+    while IFS= read -r line; do
+        sudo ./download $line
+    done < "$filename"
+
+    filename="old_list"
+    while IFS= read -r line; do
+        sudo ./download_old $line
+    done < "$filename"
+
+    echo "下载完成"
+else
+    echo "跳过下载 glibc"
+fi
